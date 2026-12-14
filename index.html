@@ -185,7 +185,7 @@ dialog .pname{display:flex;flex-direction:column;align-items:flex-start;justify-
 .check{display:flex;align-items:center;gap:10px;margin-top:14px}
 .check input{width:22px;min-height:22px;height:22px}
 </style>
-<footer class="ver wrap">مصاريف الكشتات · الإصدار <span class="num">1.9</span> · <span class="num">14/12/2026</span></footer>
+<footer class="ver wrap">مصاريف الكشتات · الإصدار <span class="num">2.0</span> · <span class="num">14/12/2026</span></footer>
 <button class="fab" id="addExp" type="button">+ إضافة مصروف</button>
 
 <dialog id="expDlg" aria-labelledby="expTitle">
@@ -308,7 +308,9 @@ function dbApi(db,me){
   return{
     addTemp(c){temp.add(c);sync()},
     dropTemp(c){temp.delete(c);sync()},
-    watchTrips(f){cb=f;db.collection(idx).onSnapshot(s=>{
+    watchTrips(f){cb=f;
+      if(!me){setTimeout(sync,0);return}  /* visitor by public link: no private list, view-only */
+      db.collection(idx).onSnapshot(s=>{
       entries=s.docs.map(d=>({...(d.data()||{}),code:d.id}));
       sync();
     },()=>{$('#loadMsg').textContent='تعذر قراءة الرحلات. حاول تفتح الصفحة مرة ثانية.'})},
@@ -717,11 +719,12 @@ const loadT=setTimeout(()=>{if(!S.ready)$('#loadMsg').textContent='التحمي�
   const has=typeof claude!=='undefined'&&claude.use;
   try{[db,user]=has?await Promise.all([claude.use('db'),claude.use('user')]):[null,null]}catch(e){}
   try{me=user?await user.id():null}catch(e){me=null}
-  if(db&&me){
-    S.local=false;S.me=me;api=dbApi(db,me);
-    try{const w=await user.can('data.write');if(w===false)S.canWrite=false}catch(e){}
+  if(db){
+    S.local=false;S.me=me||null;api=dbApi(db,me||null);
+    if(!me)S.canWrite=false;
+    else try{const w=await user.can('data.write');if(w===false)S.canWrite=false}catch(e){}
   }else api=localApi();
-  $('#mode').textContent=S.local?'محفوظ على هذا الجهاز':'محفوظ أونلاين · كل رحلة خاصة بجماعتها';
+  $('#mode').textContent=S.local?'محفوظ على هذا الجهاز':!S.canWrite?'وضع المشاهدة':'محفوظ أونلاين · كل رحلة خاصة بجماعتها';
   let first=true;
   api.watchTrips(list=>{
     S.trips=list.sort((a,b)=>(b.ts||0)-(a.ts||0));S.ready=true;clearTimeout(loadT);pickTrip();render();
