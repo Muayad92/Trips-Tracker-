@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>تقسيم مصاريف الرحلات</title>
-<meta name="claude:search" content="An Arabic, right-to-left app for splitting group trip expenses, similar to Splitwise. People add trip members, record who paid for fuel, firewood, food and other costs and who shares each one, and the app shows each person's balance and the fewest transfers that settle who pays whom. Dark night-blue header with a campfire drawing, ember-orange accents, and a copy or WhatsApp share of the result.">
+<meta name="claude:search" content="An Arabic, right-to-left app for splitting group trip expenses, similar to Splitwise. People add trip members, record who paid for fuel, firewood, food and other costs and who shares each one, and the app shows each person's balance and the fewest transfers that settle who pays whom. Each trip is private to its group and is shared with an invite link. Dark night-blue header with a campfire drawing, ember-orange accents, and a copy or WhatsApp share of the result.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -47,6 +47,9 @@ input,textarea{font-size:16px;width:100%;min-height:48px;border:1px solid var(--
 .hdate{margin:0 0 4px;color:#b9bfdc;font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .hero h2{font-size:clamp(30px,7vw,46px);line-height:1.05}
 .fire{width:88px;flex:none}
+.note{margin:8px 0 0;color:#dfe2f2;font-size:15px}.note:empty{display:none}
+.note button{min-height:36px;margin-inline-start:6px}
+.local .dbonly{display:none!important}
 .ghost{background:transparent;border-color:#3b4370;color:#f3f1ea;min-height:36px;padding:0 12px;font-size:14px}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:20px 0 22px}
 .stat{border-top:2px solid #3b4370;padding-top:8px}
@@ -68,9 +71,10 @@ input,textarea{font-size:16px;width:100%;min-height:48px;border:1px solid var(--
   <div class="wrap">
     <div class="hhead">
       <div>
-        <p class="hdate"><span id="hDate"></span><button id="tripMenu" class="ghost need" type="button">تعديل الرحلة</button></p>
+        <p class="hdate"><span id="hDate"></span><button id="tripMenu" class="ghost need" type="button">تعديل الرحلة</button><button id="shareTrip" class="ghost need dbonly" type="button">مشاركة الرحلة</button></p>
         <h2 id="hName">جارٍ التحميل…</h2>
-        <p id="loadMsg" class="mute"></p>
+        <p id="loadMsg" class="note"></p>
+        <p id="whoBar" class="note" hidden>ما حددت اسمك بهالرحلة بعد. <button type="button" class="ghost" data-whoopen>حدد اسمك</button></p>
       </div>
       <svg class="fire" viewBox="0 0 100 100" aria-hidden="true">
         <circle cx="12" cy="14" r="1.6" fill="#f0dcb2"/><circle cx="30" cy="6" r="1.1" fill="#f0dcb2"/><circle cx="88" cy="10" r="1.4" fill="#f0dcb2"/><circle cx="72" cy="22" r="1" fill="#f0dcb2"/>
@@ -144,7 +148,7 @@ body:not(.empty) .empty-only{display:none}
     <h3>الجماعة</h3>
     <p class="lead">حصة كل شخص بالمصاريف: ×1 عادي، ×2 يتحسب بحصتين (مثلاً جاي ويا عائلته)، ×0.5 نص حصة.</p>
     <div class="card" id="mems"></div>
-    <div class="addrow"><input id="memIn" placeholder="اسم جديد" autocomplete="off" aria-label="اسم عضو جديد"><button id="memAdd" type="button">إضافة</button></div>
+    <div class="addrow" id="memRow"><input id="memIn" placeholder="اسم جديد" autocomplete="off" aria-label="اسم عضو جديد"><button id="memAdd" type="button">إضافة</button></div>
   </section>
 </main>
 
@@ -215,6 +219,24 @@ dialog .pname{display:flex;flex-direction:column;align-items:flex-start;justify-
   <div class="acts"><button type="button" class="pri" id="mSave">حفظ</button><button type="button" data-close>إلغاء</button></div>
 </dialog>
 
+<dialog id="shareDlg" aria-labelledby="sTitle">
+  <h3 id="sTitle">مشاركة الرحلة</h3>
+  <p class="hint" style="margin-top:0">ارسل هذا الرابط لجماعة الرحلة. اللي يفتحه وهو مسجل دخول بـ Claude تنضاف الرحلة عنده، ويختار اسمه منو بالجماعة.</p>
+  <input id="shareLink" readonly aria-label="رابط الرحلة" dir="ltr">
+  <div class="acts"><button type="button" class="pri" id="shareCopy">نسخ الرابط</button><a id="shareWa" class="btn" href="https://wa.me/" target="_blank" rel="noopener">إرسال بالواتساب</a><button type="button" data-close>إغلاق</button></div>
+  <p class="hint" id="rotRow">وصل الرابط لناس ما لازم؟ <button type="button" id="shareRot">تغيير الرابط</button><br>الرابط القديم يبطل، واللي منضمين للرحلة يبقون.</p>
+  <p class="hint">مهم: حتى يگدرون يضيفون مصاريف، لازم يكون عندهم صلاحية تعديل على التطبيق نفسه. صاحب التطبيق يدعوهم مرة وحدة بالإيميل كـ Editor من زر المشاركة بـ Claude.</p>
+</dialog>
+
+<dialog id="whoDlg" aria-labelledby="wTitle">
+  <h3 id="wTitle">أنت منو بالجماعة؟</h3>
+  <p class="hint" style="margin-top:0">اختار اسمك، حتى تنحسب مصاريفك عليك ويظهر اسمك على اللي تضيفه.</p>
+  <div id="whoList" class="chips" style="margin-top:12px"></div>
+  <label for="whoNew">اسمي مو بالقائمة</label>
+  <div class="addrow" style="margin-top:0"><input id="whoNew" maxlength="30" autocomplete="off" placeholder="اكتب اسمك"><button type="button" id="whoAdd">أضفني</button></div>
+  <div class="acts"><button type="button" data-close>بعدين</button></div>
+</dialog>
+
 <dialog id="askDlg">
   <h3 id="askMsg"></h3>
   <div class="acts"><button type="button" class="pri" data-ans="ok" id="askOk">نعم</button><button type="button" data-ans="no">إلغاء</button></div>
@@ -236,7 +258,9 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const showDate=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?`${+m[3]}/${+m[2]}/${m[1]}`:''};
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
-const S={trips:[],exp:[],cur:null,watching:null,ready:false,tr:[],text:''};
+const S={trips:[],exp:[],cur:null,watching:null,ready:false,tr:[],text:'',me:null,local:true,canWrite:true};
+const BASE='https://claude.ai/artifact/8cfcBGqG6RbFRgrWhFmQUv';
+const code=()=>{try{const a=new Uint8Array(16);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){return uid()+uid()+uid()}};
 let api=null,unsubExp=null,lastPayer=null,F={},editTrip=null,editMem=null,toastT=null;
 
 function toast(msg,undo){$('#toastMsg').textContent=msg;const b=$('#toastBtn');b.hidden=!undo;b.onclick=()=>{undo();hideToast()};$('#toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(hideToast,undo?6000:2500)}
@@ -252,28 +276,57 @@ function localApi(){
     watchTrips(cb){sub.t=cb;cb(Object.values(st.trips))},
     watchExp(tid,cb){sub.e=cb;sub.tid=tid;cb(Object.values(st.exp[tid]||{}));return()=>{sub.e=null}},
     setTrip(t){st.trips[t.id]=t;return save()},
+    createTrip(t){st.trips[t.id]=t;return save()},
+    getTrip(id){return Promise.resolve(st.trips[id]||null)},
+    join(){return Promise.resolve(null)},
     delTrip(id){delete st.trips[id];delete st.exp[id];return save()},
+    leave(id){delete st.trips[id];delete st.exp[id];return save()},
     setExp(tid,e){(st.exp[tid]||(st.exp[tid]={}))[e.id]=e;return save()},
     delExp(tid,id){if(st.exp[tid])delete st.exp[tid][id];return save()}
   };
 }
-function dbApi(db){
-  const rows=s=>s.docs.map(d=>{const v=d.data()||{};return{...v,id:v.id||d.id}});
+/* Online store. Each trip lives under k/<secret code>/ and is never listed;
+   each person keeps their own private list of joined trips in data/users/<id>. */
+function dbApi(db,me){
+  const idx='data/users/'+me;
+  const info=c=>db.doc('k/'+c+'/t/info');
+  const subs=new Map(),docs={};let entries=[],cb=null;
+  const clean=t=>{const o={...t};delete o.loading;delete o.gone;return o};
+  const emit=()=>cb&&cb(entries.map(en=>{const d=docs[en.code];
+    return d?{...d,id:en.code,ts:en.ts}:{id:en.code,name:en.name||'رحلة',members:[],ts:en.ts,gone:d===null,loading:d===undefined}}));
   return{
-    watchTrips(cb){db.collection('trips').onSnapshot(s=>cb(rows(s)),()=>{$('#loadMsg').textContent='تعذر قراءة الرحلات'})},
-    watchExp(tid,cb){return db.collection('trips/'+tid+'/expenses').onSnapshot(s=>cb(rows(s)),()=>{})},
-    setTrip(t){return db.doc('trips/'+t.id).set(t).catch(fail)},
-    async delTrip(id){try{for(const e of S.exp)await db.doc('trips/'+id+'/expenses/'+e.id).delete();await db.doc('trips/'+id).delete()}catch(e){fail()}},
-    setExp(tid,e){return db.doc('trips/'+tid+'/expenses/'+e.id).set(e).catch(fail)},
-    delExp(tid,id){return db.doc('trips/'+tid+'/expenses/'+id).delete().catch(fail)}
+    watchTrips(f){cb=f;db.collection(idx).onSnapshot(s=>{
+      entries=s.docs.map(d=>({...(d.data()||{}),code:d.id}));
+      const codes=new Set(entries.map(e=>e.code));
+      for(const [c,u] of subs)if(!codes.has(c)){if(u)u();subs.delete(c);delete docs[c]}
+      for(const c of codes)if(!subs.has(c)){const u=info(c).onSnapshot(d=>{docs[c]=d.exists?(d.data()||{}):null;emit()},()=>{});subs.set(c,typeof u==='function'?u:null)}
+      emit();
+    },()=>{$('#loadMsg').textContent='تعذر قراءة الرحلات. حاول تفتح الصفحة مرة ثانية.'})},
+    watchExp(c,f){return db.collection('k/'+c+'/e').onSnapshot(s=>f(s.docs.map(d=>({...(d.data()||{}),id:d.id}))),()=>{})},
+    setTrip(t){return info(t.id).set(clean(t)).catch(fail)},
+    async createTrip(t){await info(t.id).set(clean(t));await db.doc(idx+'/'+t.id).set({name:t.name,ts:t.ts})},
+    async getTrip(c){const d=await info(c).get();return d.exists?{...(d.data()||{}),id:c}:null},
+    async join(c){const d=await info(c).get();if(!d.exists)return null;await db.doc(idx+'/'+c).set({name:(d.data()||{}).name||'',ts:Date.now()});return{...d.data(),id:c}},
+    leave(c){return db.doc(idx+'/'+c).delete().catch(fail)},
+    /* invite links point at inv/<token>, which holds the trip's code; changing the link swaps the token */
+    setInvite(tok,c){return db.doc('inv/'+tok+'/x/d').set({c})},
+    delInvite(tok){return db.doc('inv/'+tok+'/x/d').delete().catch(()=>{})},
+    async resolveInvite(tok){const d=await db.doc('inv/'+tok+'/x/d').get();return d.exists?(d.data()||{}).c||null:null},
+    async delTrip(c,inv){try{for(const e of S.exp)await db.doc('k/'+c+'/e/'+e.id).delete();if(inv)await db.doc('inv/'+inv+'/x/d').delete();await info(c).delete();await db.doc(idx+'/'+c).delete()}catch(e){fail()}},
+    setExp(c,e){return db.doc('k/'+c+'/e/'+e.id).set(e).catch(fail)},
+    delExp(c,id){return db.doc('k/'+c+'/e/'+id).delete().catch(fail)}
   };
 }
+const isMgr=t=>S.local||!t||!t.owner||t.owner===S.me;
+const canEditExp=e=>isMgr(cur())||(e.by&&e.by===S.me);
+const byName=id=>{if(!id)return '';if(id===S.me)return 'أنت';const m=(cur()?.members||[]).find(m=>m.uid===id);return m?m.name:'عضو'};
 
 const cur=()=>S.trips.find(t=>t.id===S.cur);
 const nm=id=>{const t=cur();const m=t&&t.members.find(m=>m.id===id);return m?m.name:'؟'};
 
 function pickTrip(){
-  const want=S.cur||ls.get('tripsplit.cur');
+  if(S.want&&S.trips.some(t=>t.id===S.want)){S.cur=S.want;S.want=null}
+  const want=S.want||S.cur||ls.get('tripsplit.cur');
   const t=S.trips.find(t=>t.id===want)||S.trips[0];
   const id=t?t.id:null;
   S.cur=id;
@@ -282,7 +335,7 @@ function pickTrip(){
     if(id){const u=api.watchExp(id,list=>{if(S.watching===id){S.exp=list;render()}});unsubExp=typeof u==='function'?u:null}
   }
 }
-function openTrip(id){S.cur=id;ls.set('tripsplit.cur',id);pickTrip();render()}
+function openTrip(id){S.cur=id;if(!S.trips.some(t=>t.id===id))S.want=id;ls.set('tripsplit.cur',id);pickTrip();render()}
 
 function calc(t,exps){
   const B={},W={};t.members.forEach(m=>{B[m.id]={paid:0,share:0,sent:0,recv:0};W[m.id]=m.w??1});
@@ -314,10 +367,15 @@ function calc(t,exps){
 function render(){
   $('#tripNav').innerHTML=S.trips.map(t=>`<button type="button" class="chip${t.id===S.cur?' on':''}" data-trip="${esc(t.id)}">${esc(t.name)}</button>`).join('')+(S.ready?'<button type="button" class="chip add" data-new>+ رحلة جديدة</button>':'');
   const t=cur();
-  document.body.classList.toggle('empty',!t);
+  document.body.classList.toggle('local',S.local);
+  document.body.classList.toggle('empty',!t||t.gone||t.loading);
+  $('#whoBar').hidden=true;
   if(!S.ready){$('#hName').textContent='جارٍ التحميل…';$('#settle').innerHTML='';document.querySelector('.empty-only').hidden=true;return}
   document.querySelector('.empty-only').hidden=false;
-  $('#loadMsg').textContent='';
+  $('#loadMsg').textContent=S.canWrite?'':'عندك صلاحية عرض فقط. حتى تضيف رحلات ومصاريف، اطلب من صاحب التطبيق يدعوك بصلاحية تعديل (Editor).';
+  if(t&&t.loading){$('#hName').textContent=t.name;$('#hDate').textContent='';$('#settle').innerHTML='<li class="none">جارٍ تحميل الرحلة…</li>';return}
+  if(t&&!t.gone&&!t.loading&&S.me&&(t.banned||[]).includes(S.me)){document.body.classList.add('empty');$('#hName').textContent=t.name;$('#hDate').textContent='';$('#settle').innerHTML='<li class="none">مدير الرحلة طلعك من هالرحلة. <button type="button" class="paid" data-leave="'+esc(t.id)+'">شيلها من قائمتي</button></li>';return}
+  if(t&&t.gone){$('#hName').textContent=t.name;$('#hDate').textContent='';$('#settle').innerHTML='<li class="none">هذه الرحلة انحذفت من صاحبها. <button type="button" class="paid" data-leave="'+esc(t.id)+'">شيلها من قائمتي</button></li>';return}
   if(!t){
     $('#hName').textContent='ابدأ أول رحلة';$('#hDate').textContent='';
     $('#settle').innerHTML='<li class="none">سوّي رحلة وأضف أسماء الجماعة، وبعدها سجّل منو دفع شنو. بالنهاية يطلعلك منو يدفع لمنو وكم.</li>';
@@ -326,6 +384,9 @@ function render(){
   const r=calc(t,S.exp);S.tr=r.tr;
   const spend=S.exp.filter(e=>e.cat!=='pay');
   $('#hName').textContent=t.name;
+  $('#tripMenu').textContent=isMgr(t)?'تعديل الرحلة':'مغادرة الرحلة';
+  $('#whoBar').hidden=S.local||!S.canWrite||t.members.some(m=>m.uid===S.me);
+  $('#memRow').hidden=!isMgr(t);
   $('#hDate').textContent=[showDate(t.date),t.members.length+' أشخاص'].filter(Boolean).join(' · ');
   $('#stats').innerHTML=`<div class="stat"><b class="num">${fmt(r.total)}</b><span>المجموع (د.ع)</span></div><div class="stat"><b class="num">${fmt(t.members.length?r.total/t.members.length:0)}</b><span>معدل حصة الفرد</span></div><div class="stat"><b class="num">${r.tr.length}</b><span>تحويلات للتسوية</span></div>`;
   $('#settle').innerHTML=!spend.length?'<li class="none">سجّل أول مصروف بالزر الأسفل حتى يطلع الحساب.</li>'
@@ -360,17 +421,21 @@ function render(){
   const ex=[...S.exp].sort((a,b)=>(b.ts||0)-(a.ts||0));
   const uneven=t.members.some(m=>(m.w??1)!==1);
   $('#exps').innerHTML=ex.length?ex.map(e=>{
-    if(e.cat==='pay')return `<li><button type="button" class="exp" data-exp="${esc(e.id)}"><i class="dot" style="background:var(--plus)"></i><span><b>تسوية</b><small>${esc(nm(e.payer))} دفع لـ ${esc(nm((e.among||[])[0]))}</small></span><span class="ea">${money(e.amount)}</span></button></li>`;
+    const by=e.by?' · أضافه '+esc(byName(e.by)):'';
+    if(e.cat==='pay')return `<li><button type="button" class="exp" data-exp="${esc(e.id)}"><i class="dot" style="background:var(--plus)"></i><span><b>تسوية</b><small>${esc(nm(e.payer))} دفع لـ ${esc(nm((e.among||[])[0]))}${by}</small></span><span class="ea">${money(e.amount)}</span></button></li>`;
     const c=catOf(e.cat);const n=(e.among||[]).length;
     let on=n===t.members.length?'على الكل':`على ${n} ${n===1?'شخص':'أشخاص'}`;
     if(e.fixed)on+=' · مبالغ محددة';else if(e.w)on+=' · حصص خاصة';else if(uneven)on+=' · بالحصص';
-    return `<li><button type="button" class="exp" data-exp="${esc(e.id)}"><i class="dot" style="background:${c.c}"></i><span><b>${c.n}</b>${e.note?' · '+esc(e.note):''}<small>دفعها ${esc(nm(e.payer))} · ${on}</small></span><span class="ea">${money(e.amount)}</span></button></li>`;
+    return `<li><button type="button" class="exp" data-exp="${esc(e.id)}"><i class="dot" style="background:${c.c}"></i><span><b>${c.n}</b>${e.note?' · '+esc(e.note):''}<small>دفعها ${esc(nm(e.payer))} · ${on}${by}</small></span><span class="ea">${money(e.amount)}</span></button></li>`;
   }).join(''):'<li class="mute" style="padding:12px 0">ماكو مصاريف بعد.</li>';
 
   // members
-  $('#mems').innerHTML=t.members.length?t.members.map(m=>`<div class="mem"><b>${esc(m.name)}</b><div class="step"><button type="button" data-mwm="${esc(m.id)}" aria-label="تقليل حصة ${esc(m.name)}">−</button><b class="num">×${m.w??1}</b><button type="button" data-mwp="${esc(m.id)}" aria-label="زيادة حصة ${esc(m.name)}">+</button></div><button type="button" data-ren="${esc(m.id)}">تعديل</button><button type="button" data-delm="${esc(m.id)}">حذف</button></div>`).join(''):'<p class="mute">أضف أسماء الجماعة.</p>';
+  const mg=isMgr(t);
+  $('#mems').innerHTML=t.members.length?t.members.map(m=>!mg?`<div class="mem"><b>${esc(m.name)}${m.uid===S.me?' (أنت)':''}${m.id&&m.uid&&m.uid===t.owner?' · مدير الرحلة':''}</b><span class="wtag num">×${m.w??1}</span></div>`:`<div class="mem"><b>${esc(m.name)}${m.uid&&m.uid===S.me?' (أنت)':''}</b><div class="step"><button type="button" data-mwm="${esc(m.id)}" aria-label="تقليل حصة ${esc(m.name)}">−</button><b class="num">×${m.w??1}</b><button type="button" data-mwp="${esc(m.id)}" aria-label="زيادة حصة ${esc(m.name)}">+</button></div><button type="button" data-ren="${esc(m.id)}">تعديل</button>${!S.local&&m.uid&&m.uid!==S.me?`<button type="button" data-kick="${esc(m.id)}">إخراج</button>`:''}<button type="button" data-delm="${esc(m.id)}">حذف</button></div>`).join(''):'<p class="mute">أضف أسماء الجماعة.</p>';
 
   if($('#expDlg').open&&F.sig!==sig(t))drawForm();
+  if(S.whoFor===t.id&&!S.local){S.whoFor=null;if(!t.members.some(m=>m.uid===S.me))setTimeout(openWho,0)}
+  if($('#whoDlg').open)openWho();
 }
 
 /* expense form */
@@ -378,10 +443,12 @@ function openExp(id){
   const t=cur();if(!t)return;
   if(!t.members.length){toast('أضف أسماء الجماعة أول');$('#memIn').focus();return}
   const e=id?S.exp.find(x=>x.id===id):null;
+  if(e&&!canEditExp(e)){toast('بس اللي أضافه أو مدير الرحلة يگدر يعدله');return}
   if(e&&e.cat==='pay'){ask(`حذف تسوية ${nm(e.payer)} لـ ${nm(e.among[0])}؟`,'حذف').then(ok=>{if(ok)delExp(e)});return}
-  const first=t.members.some(m=>m.id===lastPayer)?lastPayer:t.members[0].id;
+  const mine=t.members.find(m=>S.me&&m.uid===S.me);
+  const first=t.members.some(m=>m.id===lastPayer)?lastPayer:mine?mine.id:t.members[0].id;
   const D=defW();
-  F={id:e?e.id:null,ts:e?e.ts:null,payer:e?e.payer:first,cat:e?e.cat:'food',mode:e&&e.fixed?'fx':'w',w:{},fx:{}};
+  F={id:e?e.id:null,ts:e?e.ts:null,by:e?e.by:null,payer:e?e.payer:first,cat:e?e.cat:'food',mode:e&&e.fixed?'fx':'w',w:{},fx:{}};
   if(e&&e.fixed){F.fx={...e.fixed};t.members.forEach(m=>F.w[m.id]=e.fixed[m.id]>0?D[m.id]:0)}
   else if(e&&e.w)t.members.forEach(m=>F.w[m.id]=+e.w[m.id]||0);
   else{const am=e?new Set(e.among||[]):null;t.members.forEach(m=>F.w[m.id]=!am||am.has(m.id)?D[m.id]:0)}
@@ -448,6 +515,7 @@ function saveExp(){
     if(among.some(id=>F.w[id]!==D[id])){extra.w={};among.forEach(id=>extra.w[id]=F.w[id])}
   }
   const e={id:F.id||uid(),payer:F.payer,amount:Math.round(a),cat:F.cat,note:$('#fNote').value.trim().slice(0,60),among,ts:F.ts||Date.now(),...extra};
+  const by=F.id?F.by:S.me;if(by)e.by=by;
   lastPayer=F.payer;const wasEdit=!!F.id;
   $('#expDlg').close();api.setExp(t.id,e);toast(wasEdit?'تم التعديل':'تمت الإضافة');
 }
@@ -469,9 +537,79 @@ function saveTrip(){
   if(editTrip){api.setTrip({...editTrip,name,date:$('#tDate').value,round:$('#tRound').checked});$('#tripDlg').close();return}
   const names=splitNames($('#tMems').value);
   if(!names.length){$('#tErr').textContent='اكتب اسم واحد على الأقل';return}
-  const t={id:uid(),name,date:$('#tDate').value,round:$('#tRound').checked,members:names.map(n=>({id:uid(),name:n})),ts:Date.now()};
-  $('#tripDlg').close();api.setTrip(t);openTrip(t.id);
+  const t={id:S.local?uid():code(),name,date:$('#tDate').value,round:$('#tRound').checked,members:names.map(n=>({id:uid(),name:n})),ts:Date.now()};
+  if(S.me)t.owner=S.me;
+  $('#tripDlg').close();
+  Promise.resolve(api.createTrip(t)).then(()=>{S.whoFor=t.id;openTrip(t.id)},()=>toast('ما انحفظت الرحلة، ممكن ما عندك صلاحية تعديل'));
 }
+
+/* who am I in this trip */
+function openWho(){
+  const t=cur();if(!t||S.local||t.gone||t.loading)return;
+  $('#whoList').innerHTML=t.members.map(m=>{const taken=m.uid&&m.uid!==S.me;return `<button type="button" class="chip${m.uid===S.me?' on':''}" data-who="${esc(m.id)}"${taken?' disabled':''}>${esc(m.name)}${taken?' (محجوز)':''}</button>`}).join('');
+  if(!$('#whoDlg').open){$('#whoNew').value='';$('#whoDlg').showModal()}
+}
+async function setWho(memberId,newName){
+  const c=S.cur;let t;
+  try{t=await api.getTrip(c)}catch(e){t=null}
+  if(!t){toast('ما گدرت أوصل للرحلة');return}
+  let members=(t.members||[]).map(m=>m.uid===S.me?(({uid:_,...r})=>r)(m):m);
+  if(newName){
+    const ex=members.find(m=>m.name===newName&&!m.uid);
+    if(ex)memberId=ex.id;else{memberId=uid();members.push({id:memberId,name:newName})}
+  }
+  const target=members.find(m=>m.id===memberId);
+  if(!target||(target.uid&&target.uid!==S.me)){toast('هذا الاسم محجوز لشخص ثاني');return openWho()}
+  members=members.map(m=>m.id===memberId?{...m,uid:S.me}:m);
+  await api.setTrip({...t,members});
+  $('#whoDlg').close();toast('تم، صرت '+target.name+' بهالرحلة');
+}
+
+/* sharing */
+async function openShare(){
+  const t=cur();if(!t||S.local)return;
+  $('#rotRow').hidden=!isMgr(t);
+  let inv=t.inv;
+  if(!inv){
+    try{inv=code();await api.setInvite(inv,t.id);const f=await api.getTrip(t.id);await api.setTrip({...(f||t),inv})}
+    catch(e){toast('ما گدرت أسوي رابط، ممكن ما عندك صلاحية تعديل');return}
+  }
+  showLink(t,inv);
+  if(!$('#shareDlg').open)$('#shareDlg').showModal();
+}
+function showLink(t,inv){
+  const link=BASE+'#j-'+inv;$('#shareLink').value=link;
+  $('#shareWa').href='https://wa.me/?text='+encodeURIComponent('انضم لرحلة "'+t.name+'" وسجّل مصاريفك:\n'+link);
+}
+async function rotateInvite(){
+  const t=cur();if(!t)return;
+  try{
+    const f=await api.getTrip(t.id);const old=f&&f.inv;const inv=code();
+    await api.setInvite(inv,t.id);await api.setTrip({...(f||t),inv});if(old)await api.delInvite(old);
+    showLink(t,inv);toast('تغير الرابط. ارسل الجديد للجماعة.');
+  }catch(e){toast('ما گدرت أغير الرابط')}
+}
+
+/* invite links: #j-<token> */
+let joining=false;
+async function handleJoin(){
+  const m=/^#j-([a-z0-9]{8,64})$/.exec(location.hash||'');if(!m||joining)return;
+  const tok=m[1];joining=true;
+  try{history.replaceState(null,'',location.href.split('#')[0])}catch(e){}
+  try{
+    if(S.local){toast('افتح رابط الرحلة من Claude وأنت مسجل دخول حتى تنضم');return}
+    const c=await api.resolveInvite(tok);
+    if(!c){toast('رابط الدعوة قديم أو غير صحيح. اطلب الرابط الجديد من مدير الرحلة.');return}
+    if(S.trips.some(t=>t.id===c)){S.whoFor=c;openTrip(c);return}
+    const pre=await api.getTrip(c);
+    if(pre&&(pre.banned||[]).includes(S.me)){toast('ما تگدر تنضم لهالرحلة');return}
+    const t=await api.join(c);
+    if(!t){toast('الرابط غير صحيح، أو الرحلة انحذفت');return}
+    S.whoFor=c;openTrip(c);toast('انضميت لرحلة '+(t.name||''));
+  }catch(e){toast('ما گدرت أضيف الرحلة. اطلب من صاحب التطبيق يدعوك بصلاحية تعديل.')}
+  finally{joining=false}
+}
+window.addEventListener('hashchange',handleJoin);
 
 /* members */
 function addMembers(){
@@ -494,10 +632,22 @@ document.addEventListener('click',ev=>{
   const d=b.dataset;
   if(d.trip)return openTrip(d.trip);
   if('new' in d||b.id==='startBtn')return openTripDlg();
-  if(b.id==='tripMenu')return openTripDlg(cur());
+  if(b.id==='tripMenu'){const t=cur();if(isMgr(t))return openTripDlg(t);
+    return ask(`تطلع من رحلة "${t.name}"؟ تنشال من قائمتك، وتگدر ترجع إلها برابطها.`,'مغادرة').then(ok=>{if(ok){api.leave(t.id);S.cur=null;ls.set('tripsplit.cur',null)}})}
+  if(b.id==='shareTrip')return openShare();
+  if(b.id==='shareRot')return ask('تغيير رابط الدعوة؟ الرابط القديم راح يبطل، والأعضاء الحاليين يبقون.','تغيير').then(ok=>{if(ok)rotateInvite()});
+  if(d.kick){const t=cur(),m=t.members.find(x=>x.id===d.kick);if(!m)return;
+    return ask(`إخراج ${m.name} من الرحلة؟ ما راح يگدر يشوفها أو يضيف عليها، ومصاريفه المسجلة تبقى بالحساب. غيّر رابط الدعوة بعدها حتى ما يرجع.`,'إخراج').then(async ok=>{if(!ok)return;
+      const f=await api.getTrip(t.id);if(!f)return;
+      await api.setTrip({...f,banned:[...new Set([...(f.banned||[]),m.uid])],members:f.members.map(x=>x.id===m.id?(({uid:_,...r})=>r)(x):x)});toast('انطلع '+m.name)})}
+  if(b.id==='shareCopy'){try{navigator.clipboard.writeText($('#shareLink').value).then(()=>toast('انسخ الرابط'),()=>{$('#shareLink').select();toast('حدد الرابط وانسخه')})}catch(e){$('#shareLink').select()}return}
+  if('whoopen' in d)return openWho();
+  if(d.who)return setWho(d.who);
+  if(b.id==='whoAdd'){const n=$('#whoNew').value.trim().slice(0,30);if(n)setWho(null,n);return}
+  if(d.leave){api.leave(d.leave);S.cur=null;ls.set('tripsplit.cur',null);return}
   if(b.id==='addExp')return openExp();
   if(d.exp)return openExp(d.exp);
-  if(d.pay){const x=S.tr[+d.pay];if(x){api.setExp(S.cur,{id:uid(),payer:x.from,amount:x.amt,cat:'pay',note:'',among:[x.to],ts:Date.now()});toast('تسجلت الدفعة')}return}
+  if(d.pay){const x=S.tr[+d.pay];if(x){api.setExp(S.cur,{id:uid(),payer:x.from,amount:x.amt,cat:'pay',note:'',among:[x.to],ts:Date.now(),...(S.me?{by:S.me}:{})});toast('تسجلت الدفعة')}return}
   if(d.ren){const t=cur();editMem=d.ren;$('#mName').value=nm(d.ren);$('#memDlg').showModal();$('#mName').select();return}
   if(d.delm)return delMember(d.delm);
   if('close' in d)return b.closest('dialog').close();
@@ -522,7 +672,7 @@ document.addEventListener('click',ev=>{
   if(b.id==='fSave')return saveExp();
   if(b.id==='fDel'){const e=S.exp.find(x=>x.id===F.id);$('#expDlg').close();if(e)delExp(e);return}
   if(b.id==='tSave')return saveTrip();
-  if(b.id==='tDel'){const t=editTrip;$('#tripDlg').close();ask(`حذف رحلة "${t.name}" وكل مصاريفها؟`,'حذف نهائي').then(ok=>{if(ok){api.delTrip(t.id);S.cur=null;ls.set('tripsplit.cur',null);setTimeout(()=>{pickTrip();render()},0)}});return}
+  if(b.id==='tDel'){const t=editTrip;$('#tripDlg').close();ask(`حذف رحلة "${t.name}" وكل مصاريفها؟`,'حذف نهائي').then(ok=>{if(ok){api.delTrip(t.id,t.inv);S.cur=null;ls.set('tripsplit.cur',null);setTimeout(()=>{pickTrip();render()},0)}});return}
   if(b.id==='mSave'){const t=cur();const n=$('#mName').value.trim().slice(0,30);if(n)api.setTrip({...t,members:t.members.map(m=>m.id===editMem?{...m,name:n}:m)});$('#memDlg').close();return}
   if(b.id==='memAdd')return addMembers();
   if(b.id==='copyBtn'){try{navigator.clipboard.writeText(S.text).then(()=>toast('انسخت، الصقها بالكروب'),()=>toast('ما گدرت أنسخ، استخدم زر الواتساب'))}catch(e){toast('ما گدرت أنسخ، استخدم زر الواتساب')}return}
@@ -532,15 +682,25 @@ document.addEventListener('input',ev=>{const id=ev.target.dataset&&ev.target.dat
 const onEnter=(el,fn)=>el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fn()}});
 onEnter($('#fAmt'),saveExp);onEnter($('#fNote'),saveExp);onEnter($('#tName'),saveTrip);onEnter($('#memIn'),addMembers);
 onEnter($('#mName'),()=>$('#mSave').click());
+onEnter($('#whoNew'),()=>$('#whoAdd').click());
 
 render();
 const loadT=setTimeout(()=>{if(!S.ready)$('#loadMsg').textContent='التحميل ياخذ وقت أطول من المعتاد…'},10000);
 (async()=>{
-  let db=null;
-  try{db=(typeof claude!=='undefined'&&claude.use)?await claude.use('db'):null}catch(e){db=null}
-  api=db?dbApi(db):localApi();
-  $('#mode').textContent=db?'محفوظ ومشترك':'محفوظ على هذا الجهاز';
-  api.watchTrips(list=>{S.trips=list.sort((a,b)=>(b.ts||0)-(a.ts||0));S.ready=true;clearTimeout(loadT);pickTrip();render()});
+  let db=null,user=null,me=null;
+  const has=typeof claude!=='undefined'&&claude.use;
+  try{[db,user]=has?await Promise.all([claude.use('db'),claude.use('user')]):[null,null]}catch(e){}
+  try{me=user?await user.id():null}catch(e){me=null}
+  if(db&&me){
+    S.local=false;S.me=me;api=dbApi(db,me);
+    try{const w=await user.can('data.write');if(w===false)S.canWrite=false}catch(e){}
+  }else api=localApi();
+  $('#mode').textContent=S.local?'محفوظ على هذا الجهاز':'محفوظ أونلاين · كل رحلة خاصة بجماعتها';
+  let first=true;
+  api.watchTrips(list=>{
+    S.trips=list.sort((a,b)=>(b.ts||0)-(a.ts||0));S.ready=true;clearTimeout(loadT);pickTrip();render();
+    if(first){first=false;handleJoin()}
+  });
 })();
 }
 </script>

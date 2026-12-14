@@ -13,9 +13,10 @@ A one-page app for splitting group trip expenses. Add the people on the trip, re
 - Settlement rounding to the nearest 250 IQD (optional)
 - "Paid" button to record a settlement transfer
 - Copy the result or send it to WhatsApp
+- Online (Claude) version: each trip is private to its group, shared by an invite link; trip manager and member roles, "added by" on each expense, change the invite link, remove a member
 
 ## Use it
 
 Open `index.html` in any browser, or turn on GitHub Pages (Settings → Pages → Deploy from branch → `main` / root).
 
-When opened from GitHub Pages or as a file, data is saved in that browser only (localStorage), so each phone keeps its own trips. The shared version, where the whole group adds expenses to the same trip, runs as a Claude artifact.
+When opened from GitHub Pages or as a file, data is saved in that browser only (localStorage), so each phone keeps its own trips. The shared version, where the whole group adds expenses to the same trip and each trip is private to its group, runs as a Claude artifact. Invite links and roles only work there.
