@@ -13,6 +13,7 @@ A one-page app for splitting group trip expenses. Add the people on the trip, re
 - Settlement rounding to the nearest 250 IQD (optional)
 - "Paid" button to record a settlement transfer
 - Copy the result or send it to WhatsApp
+- Dashboard with spending ring, your status and quick stats; 3D icons and buttons; foldable sections
 - Online (Claude) version: each trip is private to its group, shared by an invite link; trip manager and member roles, "added by" on each expense, change the invite link, remove a member; people without edit access who open a trip link see that trip in view-only mode
 
 ## Use it
