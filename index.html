@@ -50,6 +50,9 @@ input,textarea{font-size:16px;width:100%;min-height:48px;border:1px solid var(--
 .note{margin:8px 0 0;color:#dfe2f2;font-size:15px}.note:empty{display:none}
 .note button{min-height:36px;margin-inline-start:6px}
 .local .dbonly{display:none!important}
+.ro .fab,.ro .settle .paid,.ro #tripMenu,.ro #shareTrip,.ro #whoBar,.ro #memRow,.ro .exp+.x{display:none!important}
+.ro .exp{cursor:default}
+.noedit .empty-only,.noedit .chip.add{display:none!important}
 .ghost{background:transparent;border-color:#3b4370;color:#f3f1ea;min-height:36px;padding:0 12px;font-size:14px}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:20px 0 22px}
 .stat{border-top:2px solid #3b4370;padding-top:8px}
@@ -290,17 +293,22 @@ function localApi(){
 function dbApi(db,me){
   const idx='data/users/'+me;
   const info=c=>db.doc('k/'+c+'/t/info');
-  const subs=new Map(),docs={};let entries=[],cb=null;
-  const clean=t=>{const o={...t};delete o.loading;delete o.gone;return o};
-  const emit=()=>cb&&cb(entries.map(en=>{const d=docs[en.code];
-    return d?{...d,id:en.code,ts:en.ts}:{id:en.code,name:en.name||'رحلة',members:[],ts:en.ts,gone:d===null,loading:d===undefined}}));
-  return{
-    watchTrips(f){cb=f;db.collection(idx).onSnapshot(s=>{
-      entries=s.docs.map(d=>({...(d.data()||{}),code:d.id}));
-      const codes=new Set(entries.map(e=>e.code));
+  const subs=new Map(),docs={},temp=new Set();let entries=[],cb=null;
+  const clean=t=>{const o={...t};delete o.loading;delete o.gone;delete o.view;return o};
+  const emit=()=>{if(!cb)return;const own=new Set(entries.map(e=>e.code));
+    const all=[...entries,...[...temp].filter(c=>!own.has(c)).map(c=>({code:c,ts:0,view:true}))];
+    cb(all.map(en=>{const d=docs[en.code];const v=en.view?{view:true}:{};
+      return d?{...d,id:en.code,ts:en.ts,...v}:{id:en.code,name:en.name||'رحلة',members:[],ts:en.ts,gone:d===null,loading:d===undefined,...v}}))};
+  const sync=()=>{const codes=new Set([...entries.map(e=>e.code),...temp]);
       for(const [c,u] of subs)if(!codes.has(c)){if(u)u();subs.delete(c);delete docs[c]}
       for(const c of codes)if(!subs.has(c)){const u=info(c).onSnapshot(d=>{docs[c]=d.exists?(d.data()||{}):null;emit()},()=>{});subs.set(c,typeof u==='function'?u:null)}
-      emit();
+      emit()};
+  return{
+    addTemp(c){temp.add(c);sync()},
+    dropTemp(c){temp.delete(c);sync()},
+    watchTrips(f){cb=f;db.collection(idx).onSnapshot(s=>{
+      entries=s.docs.map(d=>({...(d.data()||{}),code:d.id}));
+      sync();
     },()=>{$('#loadMsg').textContent='تعذر قراءة الرحلات. حاول تفتح الصفحة مرة ثانية.'})},
     watchExp(c,f){return db.collection('k/'+c+'/e').onSnapshot(s=>f(s.docs.map(d=>({...(d.data()||{}),id:d.id}))),()=>{})},
     setTrip(t){return info(t.id).set(clean(t)).catch(fail)},
@@ -317,8 +325,13 @@ function dbApi(db,me){
     delExp(c,id){return db.doc('k/'+c+'/e/'+id).delete().catch(fail)}
   };
 }
-const isMgr=t=>S.local||!t||!t.owner||t.owner===S.me;
-const canEditExp=e=>isMgr(cur())||(e.by&&e.by===S.me);
+const ro=t=>!S.local&&(!S.canWrite||!!(t&&t.view));
+const isMgr=t=>S.local||(!ro(t)&&(!t||!t.owner||t.owner===S.me));
+const canEditExp=e=>!ro(cur())&&(isMgr(cur())||(e.by&&e.by===S.me));
+/* trips opened in view mode are remembered on this device only */
+const viewed={get(){const a=ls.get('tripsplit.viewed');return Array.isArray(a)?a.filter(x=>x&&x.t&&x.c):[]},
+  add(t,c){const a=this.get().filter(x=>x.c!==c);a.unshift({t,c});ls.set('tripsplit.viewed',a.slice(0,20))},
+  drop(c){ls.set('tripsplit.viewed',this.get().filter(x=>x.c!==c))}};
 const byName=id=>{if(!id)return '';if(id===S.me)return 'أنت';const m=(cur()?.members||[]).find(m=>m.uid===id);return m?m.name:'عضو'};
 
 const cur=()=>S.trips.find(t=>t.id===S.cur);
@@ -368,14 +381,20 @@ function render(){
   $('#tripNav').innerHTML=S.trips.map(t=>`<button type="button" class="chip${t.id===S.cur?' on':''}" data-trip="${esc(t.id)}">${esc(t.name)}</button>`).join('')+(S.ready?'<button type="button" class="chip add" data-new>+ رحلة جديدة</button>':'');
   const t=cur();
   document.body.classList.toggle('local',S.local);
+  document.body.classList.toggle('ro',!!t&&ro(t));
   document.body.classList.toggle('empty',!t||t.gone||t.loading);
   $('#whoBar').hidden=true;
   if(!S.ready){$('#hName').textContent='جارٍ التحميل…';$('#settle').innerHTML='';document.querySelector('.empty-only').hidden=true;return}
   document.querySelector('.empty-only').hidden=false;
-  $('#loadMsg').textContent=S.canWrite?'':'عندك صلاحية عرض فقط. حتى تضيف رحلات ومصاريف، اطلب من صاحب التطبيق يدعوك بصلاحية تعديل (Editor).';
+  document.body.classList.toggle('noedit',!S.local&&!S.canWrite);
+  $('#loadMsg').innerHTML=t&&ro(t)?'وضع المشاهدة: تشوف هالرحلة وحسابها بس، بدون تعديل.'+(t.view?' <button type="button" class="ghost" data-leave="'+esc(t.id)+'">شيلها من القائمة</button>':''):'';
   if(t&&t.loading){$('#hName').textContent=t.name;$('#hDate').textContent='';$('#settle').innerHTML='<li class="none">جارٍ تحميل الرحلة…</li>';return}
   if(t&&!t.gone&&!t.loading&&S.me&&(t.banned||[]).includes(S.me)){document.body.classList.add('empty');$('#hName').textContent=t.name;$('#hDate').textContent='';$('#settle').innerHTML='<li class="none">مدير الرحلة طلعك من هالرحلة. <button type="button" class="paid" data-leave="'+esc(t.id)+'">شيلها من قائمتي</button></li>';return}
   if(t&&t.gone){$('#hName').textContent=t.name;$('#hDate').textContent='';$('#settle').innerHTML='<li class="none">هذه الرحلة انحذفت من صاحبها. <button type="button" class="paid" data-leave="'+esc(t.id)+'">شيلها من قائمتي</button></li>';return}
+  if(!t&&!S.local&&!S.canWrite){
+    $('#hName').textContent='افتح رابط رحلة';$('#hDate').textContent='';
+    $('#settle').innerHTML='<li class="none">اطلب رابط الرحلة من جماعتك وافتحه، حتى تشوف حسابها ومنو يدفع لمنو.</li>';return;
+  }
   if(!t){
     $('#hName').textContent='ابدأ أول رحلة';$('#hDate').textContent='';
     $('#settle').innerHTML='<li class="none">سوّي رحلة وأضف أسماء الجماعة، وبعدها سجّل منو دفع شنو. بالنهاية يطلعلك منو يدفع لمنو وكم.</li>';
@@ -443,6 +462,7 @@ function openExp(id){
   const t=cur();if(!t)return;
   if(!t.members.length){toast('أضف أسماء الجماعة أول');$('#memIn').focus();return}
   const e=id?S.exp.find(x=>x.id===id):null;
+  if(ro(t)){toast('وضع المشاهدة: ما تگدر تعدل');return}
   if(e&&!canEditExp(e)){toast('بس اللي أضافه أو مدير الرحلة يگدر يعدله');return}
   if(e&&e.cat==='pay'){ask(`حذف تسوية ${nm(e.payer)} لـ ${nm(e.among[0])}؟`,'حذف').then(ok=>{if(ok)delExp(e)});return}
   const mine=t.members.find(m=>S.me&&m.uid===S.me);
@@ -600,13 +620,15 @@ async function handleJoin(){
     if(S.local){toast('افتح رابط الرحلة من Claude وأنت مسجل دخول حتى تنضم');return}
     const c=await api.resolveInvite(tok);
     if(!c){toast('رابط الدعوة قديم أو غير صحيح. اطلب الرابط الجديد من مدير الرحلة.');return}
-    if(S.trips.some(t=>t.id===c)){S.whoFor=c;openTrip(c);return}
+    if(S.trips.some(t=>t.id===c&&!t.view)){S.whoFor=c;openTrip(c);return}
     const pre=await api.getTrip(c);
-    if(pre&&(pre.banned||[]).includes(S.me)){toast('ما تگدر تنضم لهالرحلة');return}
-    const t=await api.join(c);
-    if(!t){toast('الرابط غير صحيح، أو الرحلة انحذفت');return}
-    S.whoFor=c;openTrip(c);toast('انضميت لرحلة '+(t.name||''));
-  }catch(e){toast('ما گدرت أضيف الرحلة. اطلب من صاحب التطبيق يدعوك بصلاحية تعديل.')}
+    if(!pre){toast('الرحلة انحذفت');return}
+    if((pre.banned||[]).includes(S.me)){toast('ما تگدر تفتح هالرحلة');return}
+    let joined=false;
+    if(S.canWrite){try{joined=!!(await api.join(c))}catch(e){joined=false}}
+    if(joined){viewed.drop(c);api.dropTemp(c);S.whoFor=c;openTrip(c);toast('انضميت لرحلة '+(pre.name||''));return}
+    viewed.add(tok,c);api.addTemp(c);openTrip(c);toast('فتحت الرحلة للمشاهدة');
+  }catch(e){toast('ما گدرت أفتح الرحلة، حاول مرة ثانية')}
   finally{joining=false}
 }
 window.addEventListener('hashchange',handleJoin);
@@ -644,7 +666,9 @@ document.addEventListener('click',ev=>{
   if('whoopen' in d)return openWho();
   if(d.who)return setWho(d.who);
   if(b.id==='whoAdd'){const n=$('#whoNew').value.trim().slice(0,30);if(n)setWho(null,n);return}
-  if(d.leave){api.leave(d.leave);S.cur=null;ls.set('tripsplit.cur',null);return}
+  if(d.leave){const t=S.trips.find(x=>x.id===d.leave);
+    if(t&&t.view){api.dropTemp(d.leave);viewed.drop(d.leave)}else api.leave(d.leave);
+    S.cur=null;ls.set('tripsplit.cur',null);return}
   if(b.id==='addExp')return openExp();
   if(d.exp)return openExp(d.exp);
   if(d.pay){const x=S.tr[+d.pay];if(x){api.setExp(S.cur,{id:uid(),payer:x.from,amount:x.amt,cat:'pay',note:'',among:[x.to],ts:Date.now(),...(S.me?{by:S.me}:{})});toast('تسجلت الدفعة')}return}
@@ -701,6 +725,15 @@ const loadT=setTimeout(()=>{if(!S.ready)$('#loadMsg').textContent='التحمي�
     S.trips=list.sort((a,b)=>(b.ts||0)-(a.ts||0));S.ready=true;clearTimeout(loadT);pickTrip();render();
     if(first){first=false;handleJoin()}
   });
+  if(!S.local)restoreViewed();
+})();
+/* reopen trips this device viewed before; drop any whose link was changed */
+async function restoreViewed(){
+  for(const v of viewed.get()){
+    try{const c=await api.resolveInvite(v.t);if(c===v.c)api.addTemp(c);else viewed.drop(v.c)}catch(e){}
+  }
+}
+(()=>{
 })();
 }
 </script>
