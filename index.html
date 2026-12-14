@@ -36,7 +36,7 @@ input,textarea{font-size:16px;width:100%;min-height:48px;border:1px solid var(--
 .chip.add{border-style:dashed;color:var(--mute)}
 </style>
 <header class="top">
-  <div class="wrap bar"><h1><img class="logo" src="icons/fire.webp" alt="" width="64" height="64">مصاريف الكشتات</h1><span id="mode" class="mode">جارٍ الاتصال…</span></div>
+  <div class="wrap bar"><div class="ttl"><h1><img class="logo" src="icons/fire.webp" alt="" width="64" height="64">مصاريف الكشتات</h1><p id="today" class="today"></p></div><span id="mode" class="mode">جارٍ الاتصال…</span></div>
   <nav class="wrap trips scroll" id="tripNav" aria-label="الرحلات"></nav>
 </header>
 
@@ -352,7 +352,18 @@ body{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 .plusball svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round}
 .lb{white-space:nowrap}
 </style>
-<footer class="ver wrap">أيقونات Fluent Emoji من Microsoft (MIT)<br>مصاريف الكشتات · الإصدار <span class="num">2.7</span> · <span class="num">14/12/2026</span></footer>
+<style>
+/* v2.8 today's date */
+.ttl{display:grid;gap:2px}
+.today{margin:0;font-size:13px;color:var(--mute);font-weight:500}
+</style>
+<style>
+/* v2.9 trip day and date */
+.chip.trip{flex-direction:column;justify-content:center;gap:0;min-height:52px;line-height:1.2;padding:4px 16px}
+.chip.trip .cd{font-size:11px;font-weight:500;opacity:.75}
+.hdate{font-size:15px;color:#d4d8ee}
+</style>
+<footer class="ver wrap">أيقونات Fluent Emoji من Microsoft (MIT)<br>مصاريف الكشتات · الإصدار <span class="num">2.9</span> · <span class="num">14/12/2026</span></footer>
 <nav class="actbar" aria-label="أدوات الرحلة">
   <button class="act need" id="tripMenu" type="button"><img src="icons/edit.webp" alt="" width="64" height="64"><span class="lb">تعديل</span></button>
   <button class="fab" id="addExp" type="button"><span class="plusball" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span class="lb">إضافة مصروف</span></button>
@@ -446,6 +457,9 @@ const av=n=>`<span class="av" style="--h:${hue(n)}" aria-hidden="true">${esc(Str
 const catOf=k=>CATS.find(c=>c.k===k)||CATS[5];
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const showDate=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?`${+m[3]}/${+m[2]}/${m[1]}`:''};
+const MN_=['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'],DY_=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const tripDay=(ds,short)=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(ds||'');if(!m)return '';const dt=new Date(+m[1],+m[2]-1,+m[3]);
+  return short?`${DY_[dt.getDay()]} ${+m[3]}/${+m[2]}`:`${DY_[dt.getDay()]}، ${+m[3]} ${MN_[+m[2]-1]} ${m[1]}`};
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 const S={trips:[],exp:[],cur:null,watching:null,ready:false,tr:[],text:'',me:null,local:true,canWrite:true};
@@ -567,7 +581,7 @@ function calc(t,exps){
 }
 
 function render(){
-  $('#tripNav').innerHTML=S.trips.map(t=>`<button type="button" class="chip${t.id===S.cur?' on':''}" data-trip="${esc(t.id)}">${esc(t.name)}</button>`).join('')+(S.ready?'<button type="button" class="chip add" data-new>+ رحلة جديدة</button>':'');
+  $('#tripNav').innerHTML=S.trips.map(t=>`<button type="button" class="chip trip${t.id===S.cur?' on':''}" data-trip="${esc(t.id)}">${t.date?`<span class="cd">${esc(tripDay(t.date,1))}</span>`:''}<span>${esc(t.name)}</span></button>`).join('')+(S.ready?'<button type="button" class="chip add" data-new>+ رحلة جديدة</button>':'');
   const t=cur();
   document.body.classList.toggle('local',S.local);
   document.body.classList.toggle('ro',!!t&&ro(t));
@@ -595,7 +609,7 @@ function render(){
   $('#tripMenu .lb').textContent=isMgr(t)?'تعديل':'مغادرة';
   $('#whoBar').hidden=S.local||!S.canWrite||t.members.some(m=>m.uid===S.me);
   $('#memRow').hidden=!isMgr(t);
-  $('#hDate').textContent=[showDate(t.date),t.members.length+' أشخاص'].filter(Boolean).join(' · ');
+  $('#hDate').textContent=tripDay(t.date);
   /* dashboard */
   const ck0=Object.keys(r.cat).sort((a,b)=>r.cat[b]-r.cat[a]);
   let acc=0;const ring=ck0.length?'conic-gradient('+ck0.map(k=>{const p=r.cat[k]/r.total*100,seg=`${catOf(k).c} ${acc}% ${acc+p}%`;acc+=p;return seg}).join(',')+')':'conic-gradient(#39407a 0 100%)';
@@ -907,6 +921,12 @@ document.addEventListener('click',ev=>{
 });
 document.querySelectorAll('details.fold').forEach(d=>{const st=ls.get('tripsplit.fold2')||{};if(d.dataset.fold in st)d.open=!!st[d.dataset.fold];
   d.addEventListener('toggle',()=>{const o=ls.get('tripsplit.fold2')||{};o[d.dataset.fold]=d.open;ls.set('tripsplit.fold2',o)})});
+
+/* today's date (Iraqi month names) */
+const MONTHS=['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'];
+const DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+function showToday(){const d=new Date();$('#today').textContent=`${DAYS[d.getDay()]}، ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`}
+showToday();setInterval(showToday,60000);
 $('#fAmt').addEventListener('input',()=>F.mode==='w'?drawForm():hint());
 document.addEventListener('input',ev=>{const id=ev.target.dataset&&ev.target.dataset.fx;if(id){F.fx[id]=toNum(ev.target.value);hint()}});
 const onEnter=(el,fn)=>el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fn()}});
