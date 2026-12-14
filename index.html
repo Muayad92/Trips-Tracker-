@@ -133,22 +133,22 @@ body:not(.empty) .empty-only{display:none}
 </style>
 <main class="wrap">
   <section>
-    <details class="fold" data-fold="bal" open><summary><span class="ic" style="--c:#0f9b83" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v16M6 20h12M5 8h14M6 8l-3 6a3 3 0 0 0 6 0zM18 8l-3 6a3 3 0 0 0 6 0z"/></svg></span><h3>الأرصدة</h3><span class="cnt num" id="cntBal"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="fbody">
+    <details class="fold" data-fold="bal"><summary><span class="ic" style="--c:#0f9b83" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v16M6 20h12M5 8h14M6 8l-3 6a3 3 0 0 0 6 0zM18 8l-3 6a3 3 0 0 0 6 0z"/></svg></span><h3>الأرصدة</h3><span class="cnt num" id="cntBal"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="fbody">
     <p class="lead">كم دفع كل واحد، كم حصته، وهل يطلب فلوس لو يدفع.</p>
     <div class="card" id="bals"></div>
   </div></details></section>
   <section>
-    <details class="fold" data-fold="cat" open><summary><span class="ic" style="--c:#c99412" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg></span><h3>وين راحت الفلوس</h3><span class="cnt num" id="cntCat"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="fbody">
+    <details class="fold" data-fold="cat"><summary><span class="ic" style="--c:#c99412" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg></span><h3>وين راحت الفلوس</h3><span class="cnt num" id="cntCat"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="fbody">
     <p class="lead" id="catLead"></p>
     <div class="card" id="cats"></div>
   </div></details></section>
   <section>
-    <details class="fold" data-fold="exp" open><summary><span class="ic" style="--c:#f26522" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span><h3>المصاريف</h3><span class="cnt num" id="cntExp"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="fbody">
+    <details class="fold" data-fold="exp"><summary><span class="ic" style="--c:#f26522" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span><h3>المصاريف</h3><span class="cnt num" id="cntExp"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="fbody">
     <p class="lead">اضغط على أي مصروف حتى تعدله أو تحذفه.</p>
     <div class="card"><ul class="explist" id="exps"></ul></div>
   </div></details></section>
   <section>
-    <details class="fold" data-fold="mem" open><summary><span class="ic" style="--c:#5b6cf0" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3 3 0 0 1 0 6M18 14c2 .6 3.5 2.8 3.5 6"/></svg></span><h3>الجماعة</h3><span class="cnt num" id="cntMem"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="fbody">
+    <details class="fold" data-fold="mem"><summary><span class="ic" style="--c:#5b6cf0" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3 3 0 0 1 0 6M18 14c2 .6 3.5 2.8 3.5 6"/></svg></span><h3>الجماعة</h3><span class="cnt num" id="cntMem"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="fbody">
     <p class="lead">حصة كل شخص بالمصاريف: ×1 عادي، ×2 يتحسب بحصتين (مثلاً جاي ويا عائلته)، ×0.5 نص حصة.</p>
     <div class="card" id="mems"></div>
     <div class="addrow" id="memRow"><input id="memIn" placeholder="اسم جديد" autocomplete="off" aria-label="اسم عضو جديد"><button id="memAdd" type="button">إضافة</button></div>
@@ -314,7 +314,7 @@ main section{padding:14px 0 0}
 .fbody{padding-bottom:6px}
 .fbody .lead{margin-top:0}
 </style>
-<footer class="ver wrap">مصاريف الكشتات · الإصدار <span class="num">2.2</span> · <span class="num">14/12/2026</span></footer>
+<footer class="ver wrap">مصاريف الكشتات · الإصدار <span class="num">2.3</span> · <span class="num">14/12/2026</span></footer>
 <button class="fab" id="addExp" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>إضافة مصروف</button>
 
 <dialog id="expDlg" aria-labelledby="expTitle">
@@ -862,8 +862,8 @@ document.addEventListener('click',ev=>{
   if(b.id==='memAdd')return addMembers();
   if(b.id==='copyBtn'){try{navigator.clipboard.writeText(S.text).then(()=>toast('انسخت، الصقها بالكروب'),()=>toast('ما گدرت أنسخ، استخدم زر الواتساب'))}catch(e){toast('ما گدرت أنسخ، استخدم زر الواتساب')}return}
 });
-document.querySelectorAll('details.fold').forEach(d=>{const st=ls.get('tripsplit.fold')||{};if(d.dataset.fold in st)d.open=!!st[d.dataset.fold];
-  d.addEventListener('toggle',()=>{const o=ls.get('tripsplit.fold')||{};o[d.dataset.fold]=d.open;ls.set('tripsplit.fold',o)})});
+document.querySelectorAll('details.fold').forEach(d=>{const st=ls.get('tripsplit.fold2')||{};if(d.dataset.fold in st)d.open=!!st[d.dataset.fold];
+  d.addEventListener('toggle',()=>{const o=ls.get('tripsplit.fold2')||{};o[d.dataset.fold]=d.open;ls.set('tripsplit.fold2',o)})});
 $('#fAmt').addEventListener('input',()=>F.mode==='w'?drawForm():hint());
 document.addEventListener('input',ev=>{const id=ev.target.dataset&&ev.target.dataset.fx;if(id){F.fx[id]=toNum(ev.target.value);hint()}});
 const onEnter=(el,fn)=>el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fn()}});
