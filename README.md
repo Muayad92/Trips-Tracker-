@@ -1,4 +1,4 @@
-# Trips Tracker — تقسيم مصاريف الرحلات
+# Trips Tracker — مصاريف الكشتات
 
 A one-page app for splitting group trip expenses. Add the people on the trip, record who paid for fuel, firewood, food and other costs, and the app shows each person's balance and the fewest transfers that settle who pays whom.
 
