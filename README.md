@@ -1,1 +1,21 @@
-# Trips-Tracker-
+# Trips Tracker — تقسيم مصاريف الرحلات
+
+A one-page app for splitting group trip expenses. Add the people on the trip, record who paid for fuel, firewood, food and other costs, and the app shows each person's balance and the fewest transfers that settle who pays whom.
+
+تطبيق بصفحة وحدة لتقسيم مصاريف الطلعات: تضيف الجماعة، تسجل منو دفع البنزين والحطب والأكل، وبالنهاية يطلعلك منو يدفع لمنو وكم.
+
+## Features
+
+- Trips with members; rename or remove people
+- Expenses by category: fuel, firewood, food, drinks, booking, other
+- Uneven splits: a default share per person (×0.5, ×2, ×3…), per-expense shares, or exact amounts
+- Balances, spending by category, and settlement with the fewest transfers
+- Settlement rounding to the nearest 250 IQD (optional)
+- "Paid" button to record a settlement transfer
+- Copy the result or send it to WhatsApp
+
+## Use it
+
+Open `index.html` in any browser, or turn on GitHub Pages (Settings → Pages → Deploy from branch → `main` / root).
+
+When opened from GitHub Pages or as a file, data is saved in that browser only (localStorage), so each phone keeps its own trips. The shared version, where the whole group adds expenses to the same trip, runs as a Claude artifact.
